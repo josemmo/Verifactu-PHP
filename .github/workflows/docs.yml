@@ -10,7 +10,7 @@ permissions:
 jobs:
   docs:
     name: Build docs
-    runs-on: ubuntu-slim
+    runs-on: ubuntu-latest
     steps:
       # Download code from repository
       - name: Checkout code
