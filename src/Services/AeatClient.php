@@ -154,7 +154,7 @@ class AeatClient {
      * @throws AeatException            if AEAT server returned an error
      * @throws ClientExceptionInterface if request sending failed
      */
-    public function send(array $records): PromiseInterface { /** @phpstan-ignore generics.notGeneric */
+    public function send(array $records): PromiseInterface {
         // Build initial request
         $xml = UXML::newInstance('soapenv:Envelope', null, [
             'xmlns:soapenv' => self::NS_SOAPENV,

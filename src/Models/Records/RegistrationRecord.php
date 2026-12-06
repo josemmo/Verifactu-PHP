@@ -186,7 +186,7 @@ class RegistrationRecord extends Record {
 
     #[Assert\Callback]
     final public function validateTotals(ExecutionContextInterface $context): void {
-        if (!isset($this->breakdown) || !isset($this->totalTaxAmount) || !isset($this->totalAmount)) {
+        if (!isset($this->totalTaxAmount) || !isset($this->totalAmount)) {
             return;
         }
 
