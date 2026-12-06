@@ -10,17 +10,17 @@ permissions:
 jobs:
   docs:
     name: Build docs
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     steps:
       # Download code from repository
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       # Setup PHP
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: 8.5
+          php-version: 8.6
           coverage: none
 
       # Setup Composer

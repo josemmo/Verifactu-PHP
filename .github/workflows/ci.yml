@@ -5,22 +5,18 @@ on: [push, pull_request]
 jobs:
   ci:
     name: Run tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     continue-on-error: ${{ matrix.experimental }}
     strategy:
       fail-fast: false
       matrix:
-        php-version: ['8.2', '8.3', '8.4', '8.5']
+        php-version: ['8.2', '8.3', '8.4', '8.5', '8.6']
         legacy: [true, false]
         experimental: [false]
-        include:
-          - php-version: '8.6'
-            legacy: false
-            experimental: true
     steps:
       # Download code from repository
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       # Get Composer cache directory
       - name: Get Composer cache directory
@@ -29,7 +25,7 @@ jobs:
 
       # Cache dependencies
       - name: Cache dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
           key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.json') }}
