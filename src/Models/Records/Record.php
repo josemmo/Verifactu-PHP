@@ -181,9 +181,21 @@ abstract class Record extends Model {
 
         $system->export($recordElement);
 
-        $recordElement->add('sum1:FechaHoraHusoGenRegistro', $this->hashedAt->format('c'));
+        $recordElement->add('sum1:FechaHoraHusoGenRegistro', $this->formatHashedAt());
         $recordElement->add('sum1:TipoHuella', '01'); // SHA-256
         $recordElement->add('sum1:Huella', $this->hash);
+    }
+
+    /**
+     * Format generation date for XML and hash
+     *
+     * NOTE: Keeps the "Z" designator, as "Z" and "+00:00" are the same time but give different hashes.
+     *
+     * @return string Formatted date
+     */
+    final protected function formatHashedAt(): string {
+        $isZulu = $this->hashedAt->getTimezone()->getName() === 'Z';
+        return $this->hashedAt->format($isZulu ? 'Y-m-d\TH:i:s\Z' : 'c');
     }
 
     /**

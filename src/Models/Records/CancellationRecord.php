@@ -50,7 +50,7 @@ class CancellationRecord extends Record {
         $payload .= '&NumSerieFacturaAnulada=' . $this->invoiceId->invoiceNumber;
         $payload .= '&FechaExpedicionFacturaAnulada=' . $this->invoiceId->issueDate->format('d-m-Y');
         $payload .= '&Huella=' . ($this->previousHash ?? '');
-        $payload .= '&FechaHoraHusoGenRegistro=' . $this->hashedAt->format('c');
+        $payload .= '&FechaHoraHusoGenRegistro=' . $this->formatHashedAt();
         return strtoupper(hash('sha256', $payload));
     }
 

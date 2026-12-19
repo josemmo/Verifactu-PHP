@@ -88,4 +88,35 @@ final class CancellationRecordTest extends TestCase {
         $record->export($exportedXml, $computerSystem);
         $this->assertXmlStringEqualsXmlString($modelXml, $exportedXml->get('sum1:RegistroAnulacion')?->asXML() ?? '');
     }
+
+    public function testKeepsTimezoneDesignator(): void {
+        $hashes = [];
+        foreach (['2024-01-01T18:20:40Z', '2024-01-01T18:20:40+00:00'] as $hashedAt) {
+            // Build XML from another system
+            $modelXml = TestUtils::getXmlFile(__DIR__ . '/cancellation-record.xml');
+            $payload = 'IDEmisorFacturaAnulada=' . $modelXml->get('sum1:IDFactura/sum1:IDEmisorFacturaAnulada')?->asText()
+                . '&NumSerieFacturaAnulada=' . $modelXml->get('sum1:IDFactura/sum1:NumSerieFacturaAnulada')?->asText()
+                . '&FechaExpedicionFacturaAnulada=' . $modelXml->get('sum1:IDFactura/sum1:FechaExpedicionFacturaAnulada')?->asText()
+                . '&Huella=' . $modelXml->get('sum1:Encadenamiento/sum1:RegistroAnterior/sum1:Huella')?->asText()
+                . '&FechaHoraHusoGenRegistro=' . $hashedAt;
+            $hash = strtoupper(hash('sha256', $payload));
+            $hashedAtElement = $modelXml->get('sum1:FechaHoraHusoGenRegistro');
+            $hashElement = $modelXml->get('sum1:Huella');
+            $computerSystemXml = $modelXml->get('sum1:SistemaInformatico');
+            $this->assertNotNull($hashedAtElement);
+            $this->assertNotNull($hashElement);
+            $this->assertNotNull($computerSystemXml);
+            $hashedAtElement->element()->textContent = $hashedAt;
+            $hashElement->element()->textContent = $hash;
+
+            // Import, validate and export
+            $record = Record::fromXml($modelXml);
+            $record->validate();
+            $exportedXml = UXML::newInstance('container', null, ['xmlns:sum1' => Record::NS]);
+            $record->export($exportedXml, ComputerSystem::fromXml($computerSystemXml));
+            $this->assertEquals($hashedAt, $exportedXml->get('sum1:RegistroAnulacion/sum1:FechaHoraHusoGenRegistro')?->asText());
+            $hashes[] = $hash;
+        }
+        $this->assertNotEquals($hashes[0], $hashes[1]);
+    }
 }
