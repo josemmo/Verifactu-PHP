@@ -163,9 +163,10 @@ class RegistrationRecord extends Record {
      * @inheritDoc
      */
     public function calculateHash(): string {
+        // NOTE: Leading and trailing spaces are not part of the hash input (AEAT hash specification, section 3)
         // NOTE: Values should NOT be escaped as that what the AEAT says ¯\_(ツ)_/¯
-        $payload  = 'IDEmisorFactura=' . $this->invoiceId->issuerId;
-        $payload .= '&NumSerieFactura=' . $this->invoiceId->invoiceNumber;
+        $payload  = 'IDEmisorFactura=' . trim($this->invoiceId->issuerId, ' ');
+        $payload .= '&NumSerieFactura=' . trim($this->invoiceId->invoiceNumber, ' ');
         $payload .= '&FechaExpedicionFactura=' . $this->invoiceId->issueDate->format('d-m-Y');
         $payload .= '&TipoFactura=' . $this->invoiceType->value;
         $payload .= '&CuotaTotal=' . $this->totalTaxAmount;

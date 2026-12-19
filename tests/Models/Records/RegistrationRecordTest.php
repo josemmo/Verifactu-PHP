@@ -87,6 +87,27 @@ final class RegistrationRecordTest extends TestCase {
         $record->validate();
     }
 
+    public function testIgnoresOuterSpacesInHash(): void {
+        // Example 6.2 from the AEAT hash specification
+        $record = new RegistrationRecord();
+        $record->invoiceId = new InvoiceIdentifier('89890001K', '12345679/G34', new DateTimeImmutable('2024-01-01'));
+        $record->invoiceType = InvoiceType::Factura;
+        $record->totalTaxAmount = '12.35';
+        $record->totalAmount = '123.45';
+        $record->previousHash = '3C464DAF61ACB827C65FDA19F352A4E3BDC2C640E9E9FC4CC058073F38F12F60';
+        $record->hashedAt = new DateTimeImmutable('2024-01-01T19:20:35+01:00');
+        $expectedHash = 'F7B94CFD8924EDFF273501B01EE5153E4CE8F259766F88CF6ACB8935802A2B97';
+        $this->assertEquals($expectedHash, $record->calculateHash());
+
+        // Leading and trailing spaces are ignored
+        $record->invoiceId->invoiceNumber = '  12345679/G34 ';
+        $this->assertEquals($expectedHash, $record->calculateHash());
+
+        // Inner spaces are kept
+        $record->invoiceId->invoiceNumber = '12345679 / G34';
+        $this->assertEquals('166B254CF9A8FA8B9BEA588AD0A87853216CD71002C3BBC206EEAFCD1C74DEC4', $record->calculateHash());
+    }
+
     public function testValidatesPriorRejection(): void {
         $record = new RegistrationRecord();
         $record->invoiceId = new InvoiceIdentifier();
