@@ -60,6 +60,13 @@ abstract class Record extends Model {
     public DateTimeImmutable $hashedAt;
 
     /**
+     * Generation date as imported from XML, and its original text
+     *
+     * @var array{DateTimeImmutable,string}|null
+     */
+    protected ?array $importedHashedAt = null;
+
+    /**
      * Get record element name
      *
      * @return string XML element name
@@ -116,6 +123,7 @@ abstract class Record extends Model {
             throw new ImportException('Invalid value for <sum1:FechaHoraHusoGenRegistro /> element');
         }
         $record->hashedAt = $hashedAt;
+        $record->importedHashedAt = [$hashedAt, $rawHashedAt];
 
         // Hash
         $hash = $xml->get('sum1:Huella')?->asText();
@@ -189,13 +197,16 @@ abstract class Record extends Model {
     /**
      * Format generation date for XML and hash
      *
-     * NOTE: Keeps the "Z" designator, as "Z" and "+00:00" are the same time but give different hashes.
+     * NOTE: The AEAT hashes this date as the text in the XML, so an imported record keeps that text
+     * (e.g. "Z" or "+01") while its date is not replaced. Other dates are always written as "±hh:mm".
      *
      * @return string Formatted date
      */
     final protected function formatHashedAt(): string {
-        $isZulu = $this->hashedAt->getTimezone()->getName() === 'Z';
-        return $this->hashedAt->format($isZulu ? 'Y-m-d\TH:i:s\Z' : 'c');
+        if ($this->importedHashedAt !== null && $this->importedHashedAt[0] === $this->hashedAt) {
+            return $this->importedHashedAt[1];
+        }
+        return $this->hashedAt->format('c');
     }
 
     /**

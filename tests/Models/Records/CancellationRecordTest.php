@@ -89,9 +89,10 @@ final class CancellationRecordTest extends TestCase {
         $this->assertXmlStringEqualsXmlString($modelXml, $exportedXml->get('sum1:RegistroAnulacion')?->asXML() ?? '');
     }
 
-    public function testKeepsTimezoneDesignator(): void {
+    public function testKeepsImportedDateText(): void {
+        // Formats accepted by the AEAT, which hashes the date as the text in the XML
         $hashes = [];
-        foreach (['2024-01-01T18:20:40Z', '2024-01-01T18:20:40+00:00'] as $hashedAt) {
+        foreach (['2024-01-01T19:20:40+01:00', '2024-01-01T18:20:40Z', '2024-01-01T18:20:40-00:00', '2024-01-01T19:20:40+01'] as $hashedAt) {
             // Build XML from another system
             $modelXml = TestUtils::getXmlFile(__DIR__ . '/cancellation-record.xml');
             $payload = 'IDEmisorFacturaAnulada=' . $modelXml->get('sum1:IDFactura/sum1:IDEmisorFacturaAnulada')?->asText()
@@ -115,8 +116,28 @@ final class CancellationRecordTest extends TestCase {
             $exportedXml = UXML::newInstance('container', null, ['xmlns:sum1' => Record::NS]);
             $record->export($exportedXml, ComputerSystem::fromXml($computerSystemXml));
             $this->assertEquals($hashedAt, $exportedXml->get('sum1:RegistroAnulacion/sum1:FechaHoraHusoGenRegistro')?->asText());
+            $this->assertEquals($hash, $exportedXml->get('sum1:RegistroAnulacion/sum1:Huella')?->asText());
             $hashes[] = $hash;
+
+            // A new date is written as "±hh:mm"
+            $record->hashedAt = new DateTimeImmutable($hashedAt);
+            $exportedXml = UXML::newInstance('container', null, ['xmlns:sum1' => Record::NS]);
+            $record->export($exportedXml, ComputerSystem::fromXml($computerSystemXml));
+            $this->assertEquals(
+                $record->hashedAt->format('c'),
+                $exportedXml->get('sum1:RegistroAnulacion/sum1:FechaHoraHusoGenRegistro')?->asText()
+            );
         }
-        $this->assertNotEquals($hashes[0], $hashes[1]);
+        $this->assertCount(4, array_unique($hashes));
+    }
+
+    public function testFormatsNewDatesWithOffset(): void {
+        $record = new CancellationRecord();
+        $record->invoiceId = new InvoiceIdentifier('89890001K', '12345679/G34', new DateTimeImmutable('2024-01-01'));
+        $record->previousHash = 'F7B94CFD8924EDFF273501B01EE5153E4CE8F259766F88CF6ACB8935802A2B97';
+        $record->hashedAt = new DateTimeImmutable('2024-01-01T18:20:40Z');
+        $withZulu = $record->calculateHash();
+        $record->hashedAt = new DateTimeImmutable('2024-01-01T18:20:40+00:00');
+        $this->assertEquals($record->calculateHash(), $withZulu);
     }
 }
