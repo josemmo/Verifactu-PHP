@@ -45,10 +45,9 @@ class CancellationRecord extends Record {
      * @inheritDoc
      */
     public function calculateHash(): string {
-        // NOTE: Leading and trailing spaces are not part of the hash input (AEAT hash specification, section 3)
         // NOTE: Values should NOT be escaped as that what the AEAT says ¯\_(ツ)_/¯
-        $payload  = 'IDEmisorFacturaAnulada=' . trim($this->invoiceId->issuerId, ' ');
-        $payload .= '&NumSerieFacturaAnulada=' . trim($this->invoiceId->invoiceNumber, ' ');
+        $payload  = 'IDEmisorFacturaAnulada=' . $this->invoiceId->issuerId;
+        $payload .= '&NumSerieFacturaAnulada=' . trim($this->invoiceId->invoiceNumber, ' '); // AEAT requires trimming spaces
         $payload .= '&FechaExpedicionFacturaAnulada=' . $this->invoiceId->issueDate->format('d-m-Y');
         $payload .= '&Huella=' . ($this->previousHash ?? '');
         $payload .= '&FechaHoraHusoGenRegistro=' . $this->hashedAt->format('c');

@@ -68,15 +68,12 @@ final class CancellationRecordTest extends TestCase {
         $record->hash = $record->calculateHash();
         $this->assertEquals('177547C0D57AC74748561D054A9CEC14B4C4EA23D1BEFD6F2E69E3A388F90C68', $record->hash);
         $record->validate();
-    }
 
-    public function testIgnoresOuterSpacesInHash(): void {
-        // Example 6.3 from the AEAT hash specification, with leading and trailing spaces
-        $record = new CancellationRecord();
-        $record->invoiceId = new InvoiceIdentifier('89890001K', '  12345679/G34 ', new DateTimeImmutable('2024-01-01'));
-        $record->previousHash = 'F7B94CFD8924EDFF273501B01EE5153E4CE8F259766F88CF6ACB8935802A2B97';
-        $record->hashedAt = new DateTimeImmutable('2024-01-01T19:20:40+01:00');
-        $this->assertEquals('177547C0D57AC74748561D054A9CEC14B4C4EA23D1BEFD6F2E69E3A388F90C68', $record->calculateHash());
+        // Hash with trailing spaces in invoice number (must not change)
+        $record->invoiceId->invoiceNumber = '  12345679/G34 ';
+        $record->hash = $record->calculateHash();
+        $this->assertEquals('177547C0D57AC74748561D054A9CEC14B4C4EA23D1BEFD6F2E69E3A388F90C68', $record->hash);
+        $record->validate();
     }
 
     #[DataProvider('xmlPathsProvider')]
