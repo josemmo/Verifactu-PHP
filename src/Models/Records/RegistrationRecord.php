@@ -171,7 +171,7 @@ class RegistrationRecord extends Record {
         $payload .= '&CuotaTotal=' . $this->totalTaxAmount;
         $payload .= '&ImporteTotal=' . $this->totalAmount;
         $payload .= '&Huella=' . ($this->previousHash ?? '');
-        $payload .= '&FechaHoraHusoGenRegistro=' . $this->hashedAt->format('c');
+        $payload .= '&FechaHoraHusoGenRegistro=' . $this->formatHashedAt();
         return strtoupper(hash('sha256', $payload));
     }
 
