@@ -193,6 +193,14 @@ final class RegistrationRecordTest extends TestCase {
         } catch (InvalidModelException $e) {
             $this->assertStringContainsString('Expected total amount of 612.45, got 1.23', $e->getMessage());
         }
+
+        // Alternative numeric formats
+        $record->breakdown[0]->taxRate = '21';
+        $record->breakdown[1]->taxRate = '10.';
+        $record->totalTaxAmount = '56.9';
+        $record->totalAmount = '+612.45';
+        $record->hash = $record->calculateHash();
+        $record->validate();
     }
 
     public function testValidatesRecipients(): void {

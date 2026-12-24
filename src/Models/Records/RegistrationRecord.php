@@ -103,7 +103,7 @@ class RegistrationRecord extends Record {
      *
      * @field ImporteRectificacion/BaseRectificada
      */
-    #[Assert\Regex(pattern: '/^-?\d{1,12}\.\d{2}$/')]
+    #[Assert\Regex(pattern: '/^(\+|-)?\d{1,12}(\.\d{0,2})?$/')]
     public ?string $correctedBaseAmount = null;
 
     /**
@@ -111,7 +111,7 @@ class RegistrationRecord extends Record {
      *
      * @field ImporteRectificacion/CuotaRectificada
      */
-    #[Assert\Regex(pattern: '/^-?\d{1,12}\.\d{2}$/')]
+    #[Assert\Regex(pattern: '/^(\+|-)?\d{1,12}(\.\d{0,2})?$/')]
     public ?string $correctedTaxAmount = null;
 
     /**
@@ -140,7 +140,7 @@ class RegistrationRecord extends Record {
      * @field CuotaTotal
      */
     #[Assert\NotBlank]
-    #[Assert\Regex(pattern: '/^-?\d{1,12}\.\d{2}$/')]
+    #[Assert\Regex(pattern: '/^(\+|-)?\d{1,12}(\.\d{0,2})?$/')]
     public string $totalTaxAmount;
 
     /**
@@ -149,7 +149,7 @@ class RegistrationRecord extends Record {
      * @field ImporteTotal
      */
     #[Assert\NotBlank]
-    #[Assert\Regex(pattern: '/^-?\d{1,12}\.\d{2}$/')]
+    #[Assert\Regex(pattern: '/^(\+|-)?\d{1,12}(\.\d{0,2})?$/')]
     public string $totalAmount;
 
     /**
@@ -201,24 +201,27 @@ class RegistrationRecord extends Record {
             $expectedTotalTaxAmount += $details->surchargeAmount ?? 0;
         }
 
-        $expectedTotalTaxAmount = number_format($expectedTotalTaxAmount, 2, '.', '');
-        if ($this->totalTaxAmount !== $expectedTotalTaxAmount) {
-            $context->buildViolation("Expected total tax amount of $expectedTotalTaxAmount, got {$this->totalTaxAmount}")
+        $actualTotalTaxAmountFormatted = number_format((float) $this->totalTaxAmount, 2, '.', ''); // To ensure it has 2 decimals
+        $expectedTotalTaxAmountFormatted = number_format($expectedTotalTaxAmount, 2, '.', '');
+        if ($actualTotalTaxAmountFormatted !== $expectedTotalTaxAmountFormatted) {
+            $context->buildViolation("Expected total tax amount of $expectedTotalTaxAmountFormatted, got $actualTotalTaxAmountFormatted")
                 ->atPath('totalTaxAmount')
                 ->addViolation();
         }
 
+        $actualTotalAmountFormatted = number_format((float) $this->totalAmount, 2, '.', ''); // To ensure it has 2 decimals
         $isValidTotalAmount = false;
-        $bestTotalAmount = number_format($expectedTotalBaseAmount + $expectedTotalTaxAmount, 2, '.', '');
+        $bestTotalAmount = $expectedTotalBaseAmount + $expectedTotalTaxAmount;
         foreach ([0, -0.01, 0.01, -0.02, 0.02] as $tolerance) {
-            $expectedTotalAmount = number_format($bestTotalAmount + $tolerance, 2, '.', '');
-            if ($this->totalAmount === $expectedTotalAmount) {
+            $expectedTotalAmountFormatted = number_format($bestTotalAmount + $tolerance, 2, '.', '');
+            if ($actualTotalAmountFormatted === $expectedTotalAmountFormatted) {
                 $isValidTotalAmount = true;
                 break;
             }
         }
         if (!$isValidTotalAmount) {
-            $context->buildViolation("Expected total amount of $bestTotalAmount, got {$this->totalAmount}")
+            $bestTotalAmountFormatted = number_format($bestTotalAmount, 2, '.', '');
+            $context->buildViolation("Expected total amount of $bestTotalAmountFormatted, got $actualTotalAmountFormatted")
                 ->atPath('totalAmount')
                 ->addViolation();
         }

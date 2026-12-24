@@ -44,7 +44,7 @@ class BreakdownDetails extends Model {
      * @field BaseImponibleOimporteNoSujeto
      */
     #[Assert\NotBlank]
-    #[Assert\Regex(pattern: '/^-?\d{1,12}\.\d{2}$/')]
+    #[Assert\Regex(pattern: '/^(\+|-)?\d{1,12}(\.\d{0,2})?$/')]
     public string $baseAmount;
 
     /**
@@ -52,7 +52,7 @@ class BreakdownDetails extends Model {
      *
      * @field TipoImpositivo
      */
-    #[Assert\Regex(pattern: '/^\d{1,3}\.\d{2}$/')]
+    #[Assert\Regex(pattern: '/^\d{1,3}(\.\d{0,2})?$/')]
     public ?string $taxRate = null;
 
     /**
@@ -60,7 +60,7 @@ class BreakdownDetails extends Model {
      *
      * @field CuotaRepercutida
      */
-    #[Assert\Regex(pattern: '/^-?\d{1,12}\.\d{2}$/')]
+    #[Assert\Regex(pattern: '/^(\+|-)?\d{1,12}(\.\d{0,2})?$/')]
     public ?string $taxAmount = null;
 
     /**
@@ -68,7 +68,7 @@ class BreakdownDetails extends Model {
      *
      * @field TipoRecargoEquivalencia
      */
-    #[Assert\Regex(pattern: '/^\d{1,3}\.\d{2}$/')]
+    #[Assert\Regex(pattern: '/^\d{1,3}(\.\d{0,2})?$/')]
     public ?string $surchargeRate = null;
 
     /**
@@ -76,7 +76,7 @@ class BreakdownDetails extends Model {
      *
      * @field CuotaRecargoEquivalencia
      */
-    #[Assert\Regex(pattern: '/^-?\d{1,12}\.\d{2}$/')]
+    #[Assert\Regex(pattern: '/^(\+|-)?\d{1,12}(\.\d{0,2})?$/')]
     public ?string $surchargeAmount = null;
 
     /**
@@ -307,18 +307,19 @@ class BreakdownDetails extends Model {
         string $actualAmount,
         string $propertyName,
     ): void {
+        $actualAmountFormatted = number_format((float) $actualAmount, 2, '.', ''); // To ensure it has 2 decimals
         $isValidAmount = false;
         $bestAmount = (float) $this->baseAmount * ((float) $rate / 100);
         foreach ([0, -0.01, 0.01, -0.02, 0.02] as $tolerance) {
-            $expectedAmount = number_format($bestAmount + $tolerance, 2, '.', '');
-            if ($actualAmount === $expectedAmount) {
+            $expectedAmountFormatted = number_format($bestAmount + $tolerance, 2, '.', '');
+            if ($actualAmountFormatted === $expectedAmountFormatted) {
                 $isValidAmount = true;
                 break;
             }
         }
         if (!$isValidAmount) {
             $bestAmountFormatted = number_format($bestAmount, 2, '.', '');
-            $context->buildViolation("Expected amount of $bestAmountFormatted, got $actualAmount")
+            $context->buildViolation("Expected amount of $bestAmountFormatted, got $actualAmountFormatted")
                 ->atPath($propertyName)
                 ->addViolation();
         }
