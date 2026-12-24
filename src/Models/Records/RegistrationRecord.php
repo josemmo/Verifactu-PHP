@@ -165,7 +165,7 @@ class RegistrationRecord extends Record {
     public function calculateHash(): string {
         // NOTE: Values should NOT be escaped as that what the AEAT says ¯\_(ツ)_/¯
         $payload  = 'IDEmisorFactura=' . $this->invoiceId->issuerId;
-        $payload .= '&NumSerieFactura=' . $this->invoiceId->invoiceNumber;
+        $payload .= '&NumSerieFactura=' . trim($this->invoiceId->invoiceNumber, ' '); // AEAT requires trimming spaces
         $payload .= '&FechaExpedicionFactura=' . $this->invoiceId->issueDate->format('d-m-Y');
         $payload .= '&TipoFactura=' . $this->invoiceType->value;
         $payload .= '&CuotaTotal=' . $this->totalTaxAmount;

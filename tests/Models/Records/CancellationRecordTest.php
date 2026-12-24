@@ -68,6 +68,12 @@ final class CancellationRecordTest extends TestCase {
         $record->hash = $record->calculateHash();
         $this->assertEquals('177547C0D57AC74748561D054A9CEC14B4C4EA23D1BEFD6F2E69E3A388F90C68', $record->hash);
         $record->validate();
+
+        // Hash with trailing spaces in invoice number (must not change)
+        $record->invoiceId->invoiceNumber = '  12345679/G34 ';
+        $record->hash = $record->calculateHash();
+        $this->assertEquals('177547C0D57AC74748561D054A9CEC14B4C4EA23D1BEFD6F2E69E3A388F90C68', $record->hash);
+        $record->validate();
     }
 
     #[DataProvider('xmlPathsProvider')]

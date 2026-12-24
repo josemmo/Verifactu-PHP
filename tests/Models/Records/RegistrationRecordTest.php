@@ -62,7 +62,7 @@ final class RegistrationRecordTest extends TestCase {
         $record = new RegistrationRecord();
         $record->invoiceId = new InvoiceIdentifier();
         $record->invoiceId->issuerId = 'A00000000';
-        $record->invoiceId->invoiceNumber = 'PRUEBA-0002';
+        $record->invoiceId->invoiceNumber = 'PRUEBA 0002';
         $record->invoiceId->issueDate = new DateTimeImmutable('2025-06-02');
         $record->issuerName = 'Perico de los Palotes, S.A.';
         $record->invoiceType = InvoiceType::Simplificada;
@@ -83,7 +83,13 @@ final class RegistrationRecordTest extends TestCase {
         $record->previousHash = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
         $record->hashedAt = new DateTimeImmutable('2025-06-02T20:30:40+02:00');
         $record->hash = $record->calculateHash();
-        $this->assertEquals('4566062C5A5D7DA4E0E876C0994071CD807962629F8D3C1F33B91EDAA65B2BA1', $record->hash);
+        $this->assertEquals('B28EAE88F047A10E9A8BBACDD8718FA6DC24533A89EEBDD9E03FD7F9C2D506A7', $record->hash);
+        $record->validate();
+
+        // Hash with trailing spaces in invoice number (must not change)
+        $record->invoiceId->invoiceNumber = ' PRUEBA 0002   ';
+        $record->hash = $record->calculateHash();
+        $this->assertEquals('B28EAE88F047A10E9A8BBACDD8718FA6DC24533A89EEBDD9E03FD7F9C2D506A7', $record->hash);
         $record->validate();
     }
 

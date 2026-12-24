@@ -47,7 +47,7 @@ class CancellationRecord extends Record {
     public function calculateHash(): string {
         // NOTE: Values should NOT be escaped as that what the AEAT says ¯\_(ツ)_/¯
         $payload  = 'IDEmisorFacturaAnulada=' . $this->invoiceId->issuerId;
-        $payload .= '&NumSerieFacturaAnulada=' . $this->invoiceId->invoiceNumber;
+        $payload .= '&NumSerieFacturaAnulada=' . trim($this->invoiceId->invoiceNumber, ' '); // AEAT requires trimming spaces
         $payload .= '&FechaExpedicionFacturaAnulada=' . $this->invoiceId->issueDate->format('d-m-Y');
         $payload .= '&Huella=' . ($this->previousHash ?? '');
         $payload .= '&FechaHoraHusoGenRegistro=' . $this->hashedAt->format('c');
