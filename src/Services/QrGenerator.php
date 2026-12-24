@@ -79,7 +79,7 @@ class QrGenerator {
             'nif' => $issuerId,
             'numserie' => $invoiceNumber,
             'fecha' => $issueDate->format('d-m-Y'),
-            'importe' => $amount,
+            'importe' => number_format((float) $amount, 2, '.', ''),
         ]);
         return $url;
     }

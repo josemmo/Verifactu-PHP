@@ -35,6 +35,12 @@ final class BreakdownDetailsTest extends TestCase {
         $details->validate();
         $details->taxAmount = '1.13';
         $details->validate();
+
+        // Alternative numeric formats
+        $details->baseAmount = '100.';
+        $details->taxRate = '10.5';
+        $details->taxAmount = '+10.5';
+        $details->validate();
     }
 
     public function testValidatesSurchargeAmount(): void {
@@ -68,6 +74,14 @@ final class BreakdownDetailsTest extends TestCase {
         $details->validate();
         $details->taxAmount = '6.99';
         $details->surchargeAmount = '1.73';
+        $details->validate();
+
+        // Alternative numeric formats
+        $details->baseAmount = '-200.5';
+        $details->taxRate = '21';
+        $details->taxAmount = '-42.11';
+        $details->surchargeRate = '4';
+        $details->surchargeAmount = '-8.'; // Off by 0.02
         $details->validate();
     }
 
