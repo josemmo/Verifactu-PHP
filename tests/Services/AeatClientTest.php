@@ -21,15 +21,15 @@ final class AeatClientTest extends TestCase {
     /**
      * Get mocked AEAT client
      *
-     * @param Response|ClientExceptionInterface $response Mocked response
+     * @param Response|ClientExceptionInterface|MockHandler $mock Mocked response or handler
      *
      * @return AeatClient AEAT client instance
      */
-    private function getMockedClient(Response|ClientExceptionInterface $response): AeatClient {
+    private function getMockedClient(Response|ClientExceptionInterface|MockHandler $mock): AeatClient {
         // Create HTTP client mock
-        $mock = new MockHandler([$response]);
+        $mockHandler = ($mock instanceof MockHandler) ? $mock : new MockHandler([$mock]);
         $httpClient = new Client([
-            'handler' => HandlerStack::create($mock),
+            'handler' => HandlerStack::create($mockHandler),
         ]);
 
         // Build computer system
@@ -90,5 +90,63 @@ final class AeatClientTest extends TestCase {
         $client = $this->getMockedClient(new ConnectException('Exception message', new Request('GET', 'test')));
         $record = $this->getMockedRecord();
         $client->send([$record])->wait();
+    }
+
+    public function testUsesExpectedEndpoint(): void {
+        $validResponseBody = <<<XML
+        <?xml version="1.0" encoding="UTF-8"?>
+        <env:Envelope xmlns:env="http://schemas.xmlsoap.org/soap/envelope/" xmlns:tikR="https://www2.agenciatributaria.gob.es/static_files/common/internet/dep/aplicaciones/es/aeat/tike/cont/ws/RespuestaSuministro.xsd">
+            <env:Header/>
+            <env:Body>
+                <tikR:RespuestaRegFactuSistemaFacturacion>
+                    <tikR:TiempoEsperaEnvio>60</tikR:TiempoEsperaEnvio>
+                    <tikR:EstadoEnvio>Correcto</tikR:EstadoEnvio>
+                </tikR:RespuestaRegFactuSistemaFacturacion>
+            </env:Body>
+        </env:Envelope>
+        XML;
+
+        $mockHandler = new MockHandler();
+        $client = $this->getMockedClient($mockHandler);
+        $record = $this->getMockedRecord();
+
+        $assertEndpoint = function (string $expectedUri) use ($mockHandler, $client, $record, $validResponseBody): void {
+            $mockHandler->append(new Response(200, [], $validResponseBody));
+            $client->send([$record])->wait();
+            $lastRequest = $mockHandler->getLastRequest();
+            $this->assertNotNull($lastRequest);
+            $this->assertEquals($expectedUri, (string) $lastRequest->getUri());
+        };
+
+        // Voluntary remission (VERI*FACTU)
+        $assertEndpoint('https://www1.agenciatributaria.gob.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP');
+
+        $client->setProduction(false);
+        $assertEndpoint('https://prewww1.aeat.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP');
+
+        $client->setEntitySeal(true);
+        $assertEndpoint('https://prewww10.aeat.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP');
+
+        $client->setProduction(true);
+        $assertEndpoint('https://www10.agenciatributaria.gob.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP');
+
+        // Remission upon request (No VERI*FACTU)
+        $client->setEntitySeal(false);
+        $client->setRequirementReference('REF00001ABDEAF1234');
+        $assertEndpoint('https://www1.agenciatributaria.gob.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/RequerimientoSOAP');
+
+        $client->setProduction(false);
+        $assertEndpoint('https://prewww1.aeat.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/RequerimientoSOAP');
+
+        $client->setEntitySeal(true);
+        $assertEndpoint('https://prewww10.aeat.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/RequerimientoSOAP');
+
+        $client->setProduction(true);
+        $assertEndpoint('https://www10.agenciatributaria.gob.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/RequerimientoSOAP');
+
+        // Clearing requirement reference switches back to VERI*FACTU endpoint
+        $client->setEntitySeal(false);
+        $client->setRequirementReference(null);
+        $assertEndpoint('https://www1.agenciatributaria.gob.es/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP');
     }
 }

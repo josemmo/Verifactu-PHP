@@ -205,7 +205,10 @@ class AeatClient {
                 $this->certificatePath :
                 [$this->certificatePath, $this->certificatePassword];
         }
-        $responsePromise = $this->client->postAsync('/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP', $options);
+        $endpoint = ($this->requirementReference === null) ?
+            '/wlpl/TIKE-CONT/ws/SistemaFacturacion/VerifactuSOAP' :
+            '/wlpl/TIKE-CONT/ws/SistemaFacturacion/RequerimientoSOAP';
+        $responsePromise = $this->client->postAsync($endpoint, $options);
 
         // Parse and return response
         return $responsePromise
